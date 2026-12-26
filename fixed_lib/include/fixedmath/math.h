@@ -645,17 +645,31 @@ namespace detail
   [[nodiscard, gnu::const, gnu::always_inline]]
   constexpr auto tan_(fixed_internal x) noexcept -> fixed_internal
     {
-    fixed_internal x2{mul_<prec_>(x, x)};
+    static constexpr int extra_prec = 8;
+    static constexpr int cprec = prec_ + extra_prec;
+    static constexpr fixed_internal c0{fix_<cprec>(1)};
+    static constexpr fixed_internal c1{((fixed_internal{1} << cprec) + 1) / 3};
+    static constexpr fixed_internal c2{((fixed_internal{2} << cprec) + 7) / 15};
+    static constexpr fixed_internal c3{((fixed_internal{17} << cprec) + 157) / 315};
+    static constexpr fixed_internal c4{((fixed_internal{62} << cprec) + 1417) / 2835};
+    static constexpr fixed_internal c5{((fixed_internal{1382} << cprec) + 77962) / 155925};
+    static constexpr fixed_internal c6{((fixed_internal{21844} << cprec) + 3040537) / 6081075};
+    static constexpr fixed_internal c7{((fixed_internal{929569} << cprec) + 319256437) / 638512875};
 
-    fixed_internal y0_{fix_<prec_>(21844) + 929569 * x2 / 105};
-    fixed_internal y1_{fix_<prec_>(1382) + mul_<prec_>(x2, y0_) / 39};
-    fixed_internal y2_{fix_<prec_>(62) + mul_<prec_>(x2, y1_) / 55};
-    fixed_internal y3_{fix_<prec_>(17) + mul_<prec_>(x2, y2_) / 9};
-    fixed_internal y4_{fix_<prec_>(2) + mul_<prec_>(x2, y3_) / 21};
-    fixed_internal y5_{fix_<prec_>(1) + mul_<prec_>(x2, y4_) / 5};
-    fixed_internal y6_{fix_<prec_>(1) + mul_<prec_>(x2, y5_) / 3};
-    fixed_internal res{mul_<prec_>(x, y6_)};
-    return res;
+    fixed_internal const x2{mul_<prec_>(x, x)};
+    fixed_internal const x4{mul_<prec_>(x2, x2)};
+    fixed_internal const x8{mul_<prec_>(x4, x4)};
+
+    fixed_internal const p0{c0 + mul_<prec_>(x2, c1)};
+    fixed_internal const p1{c2 + mul_<prec_>(x2, c3)};
+    fixed_internal const p2{c4 + mul_<prec_>(x2, c5)};
+    fixed_internal const p3{c6 + mul_<prec_>(x2, c7)};
+
+    fixed_internal const q0{p0 + mul_<prec_>(x4, p1)};
+    fixed_internal const q1{p2 + mul_<prec_>(x4, p3)};
+
+    fixed_internal const poly{q0 + mul_<prec_>(x8, q1)};
+    return mul_<cprec>(x, poly);
     }
 
   template<int prec_, fixed_internal a, fixed_internal tan_a>
